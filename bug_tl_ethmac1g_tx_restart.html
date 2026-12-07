@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo lỗi tl_ethmac1g: TX không nhận RESTART sau một lần đọc payload bị từ chối</title>
+<style>
+  /* Base layout */
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --code-bg: #f6f8fa; --accent: #0969da; --bad: #cf222e; --ok: #1a7f37;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; color: var(--fg); background: #fff;
+    font: 15px/1.6 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 1.6em; line-height: 1.3; margin: 0 0 12px; }
+  h2 { font-size: 1.3em; margin: 32px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.08em; margin: 24px 0 8px; }
+  p, ul, ol { margin: 8px 0; }
+  li { margin: 4px 0; }
+  .meta { color: var(--muted); margin-bottom: 8px; }
+  .meta div { margin: 2px 0; }
+
+  /* Inline code and code blocks */
+  code {
+    font: 0.88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px 14px; overflow-x: auto; margin: 10px 0;
+  }
+  pre code { background: none; border: 0; padding: 0; font-size: 0.85em; white-space: pre; }
+  .cmt { color: var(--muted); }
+
+  /* Tables */
+  table { border-collapse: collapse; margin: 10px 0; font-size: 0.93em; }
+  th, td { border: 1px solid var(--border); padding: 5px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.total td { font-weight: 600; background: #fafbfc; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; }
+
+  /* Summary box */
+  .summary { border-left: 4px solid var(--bad); background: #fff8f8; padding: 10px 16px; border-radius: 0 6px 6px 0; }
+  .note { color: var(--muted); font-size: 0.93em; }
+
+
+  @media print {
+    body { padding: 0; font-size: 11pt; }
+    pre { white-space: pre-wrap; }
+    h2 { page-break-after: avoid; }
+    table, pre { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Báo cáo lỗi tl_ethmac1g: TX không nhận RESTART sau một lần đọc payload bị từ chối</h1>
+<div class="meta">
+  <div><b>Gửi:</b> team RTL BBSoC (Ethernet MAC)</div>
+  <div><b>Từ:</b> nhóm SW Linux (driver <code>sovra-tl-ethmac1g</code>)</div>
+  <div><b>Ngày:</b> 07/12/2026 (cập nhật yêu cầu T-204 ngày 03/12/2026)</div>
+</div>
+
+<h2>Tóm tắt</h2>
+<div class="summary">
+<ol>
+  <li><b>Khi nào lỗi:</b> đã tái hiện khi engine DMA TX đọc payload ở địa chỉ bị từ chối (lỗi bus). MAC báo ring error
+    đúng datasheet, nhưng sau đó <b>không nhận RESTART</b>: <code>DMA_STAT</code> TX đứng ở <code>0x14</code>
+    (<code>ERR</code> + <code>RESTART_PENDING</code>).
+    <ul>
+      <li>Truyền bình thường không lỗi: hơn 1 triệu frame, mất 0.</li>
+      <li>Khi chạy thật, lỗi bus thường chỉ xảy ra khi có bug SW hoặc descriptor hỏng. Test cố ý tạo lỗi này để kiểm tra đường phục hồi.</li>
+    </ul>
+  </li>
+  <li><b>Tần suất:</b> TX lỗi 11/11 lần thử, trên 11 lượt chạy board từ 02/12 đến 06/12. RX làm cùng thao tác thì phục hồi được
+    10/10 lần, cho cả case <code>rx_err</code> và <code>rx_limit</code>.</li>
+  <li><b>Hậu quả:</b>
+    <ul>
+      <li>Theo datasheet 2.2 §2.4, engine TX không có reset riêng.</li>
+      <li>Vì vậy Ethernet chỉ chạy lại sau khi reset cả hệ thống.</li>
+    </ul>
+  </li>
+</ol>
+</div>
+<p class="note">Số liệu truyền bình thường: 12 lượt có Ethernet (<code>ETH_WIRE_TX</code>, 2 × 5000 frame mỗi lượt) với
+<code>tx_errors +0</code>, và run soak 2 giờ ngày 07/12 với 1 081 710 frame, mất 0.</p>
+
+<h2>1. Môi trường</h2>
+<table>
+  <tr><th>mục</th><th>giá trị</th></tr>
+  <tr><td>RTL / bitstream</td><td>BBSoC v1.0, <code>system-bbsoc/20261127-1bd16d0</code>, bản <code>-eth</code></td></tr>
+  <tr><td>board</td><td>proFPGA, FPGA FB1 (FPGA duy nhất có PHY Ethernet), clock 1/48</td></tr>
+  <tr><td>kết nối</td><td>GMII, PHY ở chế độ loopback (BMCR bit 14)</td></tr>
+  <tr><td>tài liệu</td><td>BBSoC User Manual v1.0 §30.4.1 ("DMA"), §30.4.3; tl_ethmac1g Datasheet 2.2 §2.4, §5.8.2, §6.3.2.1, §6.3.3</td></tr>
+</table>
+<p>User Manual v1.0 tham chiếu datasheet <b>bản 2.5</b>, nhưng SW chỉ có bản 2.2. Nhờ gửi giúp bản 2.5.</p>
+
+<h2>2. Cách tái hiện</h2>
+
+<h3>2.1 Chuỗi thao tác thanh ghi (để mô phỏng RTL)</h3>
+<p>Offset tính từ base của MAC (<code>0x1640_0000</code>). Các bước 1–4 do module test làm, bước 5–7 do driver làm.</p>
+<ol>
+  <li>TX đang chạy bình thường (<code>DMA_CTL</code> TX = <code>EN</code>), ring TX đã cấu hình.</li>
+  <li>Giữ TX: ghi <code>DMA_CTL</code> TX (0x820) = <code>EN | HALT</code>. Poll <code>DMA_STAT</code> TX (0x824) cho tới khi <code>RUNNING</code> = 0.</li>
+  <li>Post 3 descriptor TX, mỗi frame 128 byte, <code>OWN</code> = 1. Ở descriptor <b>đầu tiên</b>, đổi <code>BUF_ADDR</code> thành <code>0x6000_0000</code>.
+    <ul>
+      <li>Theo UM §30.4.1, DMA của MAC chỉ tới được DRAM (<code>0x8000_0000..</code>) và OCM (<code>0x1220_0000..</code>), mọi địa chỉ khác "answers with an error response".</li>
+      <li><code>0x6000_0000</code> không thuộc DRAM, OCM hay thiết bị nào.</li>
+    </ul>
+  </li>
+  <li>Thả TX: ghi <code>DMA_CTL</code> TX = <code>EN</code>. Engine đọc payload ở <code>0x6000_0000</code> và nhận AccessAckData với <code>d_denied</code>.</li>
+  <li>MAC báo ring error: interrupt TX ring (bit 7), <code>DMA_STAT</code> TX = <code>0x4</code> (<code>ERR</code>). <b>Đúng datasheet 6.3.3.</b></li>
+  <li>Driver chạy phục hồi (<code>teth_recover_work()</code> gọi <code>teth_dma_quiesce(p, false)</code>, không dùng HALT) theo datasheet 6.3.3. Lần lượt cho RX rồi TX:
+    <ul>
+      <li>xóa interrupt ring: RX ghi <code>0x20</code>, TX ghi <code>0x80</code> vào <code>IRQ_CLEAR</code> (0x630);</li>
+      <li>ghi <code>DMA_CTL</code> = <code>0x4</code> (RESTART, EN = 0): RX ở 0x800, TX ở 0x820.</li>
+    </ul>
+    Sau đó poll <code>DMA_STAT</code> (RX 0x804, TX 0x824) mỗi 10 us, chờ <code>RESTART_PENDING</code> (bit 4) = 0, tối đa 10 ms mỗi engine.
+  </li>
+  <li><b class="bad">Kết quả lỗi:</b> <code>RESTART_PENDING</code> của TX không về 0 sau 10 ms; <code>DMA_STAT</code> TX đứng ở <code>0x14</code>
+    (<code>ERR</code> + <code>RESTART_PENDING</code>), trong khi RX về <code>0x0</code> bình thường. Driver dừng interface và giữ nguyên buffer.</li>
+</ol>
+<p><b class="ok">Kết quả mong đợi</b> theo datasheet 6.3.2.1: RESTART được nhận, <code>ERR</code> và <code>RESTART_PENDING</code> về 0,
+engine bỏ qua descriptor lỗi và chạy tiếp từ descriptor kế tiếp; frame lỗi được tính vào <code>tx_dropped</code>.</p>
+
+<h3>2.2 Chạy lại trên board</h3>
+<p>Mã nguồn:</p>
+<ul>
+  <li>SW_Build <code>sovra-dev</code>:
+    <ul>
+      <li>module kernel <code>bbsoc/test/eth-tests/module/tl_ethmac1g_inject.c</code>, case <code>tx_err</code>;</li>
+      <li>app <code>bbsoc/test/eth-tests/board/eth_inject.c</code></li>
+    </ul>
+  </li>
+  <li>SW_Linux <code>sovra-dev</code>: driver <code>drivers/net/ethernet/viettel/tl_ethmac1g_main.c</code>, các hàm <code>teth_recover_work()</code> và <code>teth_dma_quiesce()</code>.</li>
+</ul>
+<p><b>Cách 1: qua flow test.</b> Chạy lượt APU trên FB1 với RTL <code>v1.0-p24-eth</code>, nhóm test Ethernet. <code>/init</code> chạy case <code>tx_err</code> <b>cuối cùng</b>, vì sau đó MAC không dùng được nữa.</p>
+<p><b>Cách 2: bằng tay trong Linux trên board.</b> Cần quyền root, PHY ở loopback, interface đang chạy và có carrier. Không cần thiết bị ngoài.</p>
+<pre><code>modprobe tl_ethmac1g_inject ifname=eth0 bad_addr=0x60000000
+echo tx_err &gt; /sys/kernel/debug/tl_ethmac1g_inject/run
+cat /sys/kernel/debug/tl_ethmac1g_inject/result
+<span class="cmt"># hoặc: eth-inject -b 0x60000000 tx_err   (app tự bật PHY loopback)</span></code></pre>
+
+<h2>3. Bằng chứng</h2>
+
+<h3>3.1 Log kernel (lượt <code>20261206132556-apu-board-eth</code>, FB1)</h3>
+<pre><code>[734.392723] tl_ethmac1g_inject: tx_err: 3 frames posted with TX held, descriptor 31 -&gt; BUF_ADDR 0x60000000, release
+[734.419218] sovra-tl-ethmac1g 16400000.ethernet eth0: TX ring error: rx stat 0x0 head 31, tx stat 0x4 head 31
+[734.456177] sovra-tl-ethmac1g 16400000.ethernet eth0: DMA did not restart; interface stopped, buffers kept
+[734.512047] tl_ethmac1g_inject: tx_err: after: rx head 31 tail 30 size 256 stat 0x0, tx head 31 tail 34 stat 0x14, recoveries 3, failed 1, carrier 0</code></pre>
+<ul>
+  <li>Khi ngắt: TX <code>stat 0x4</code>, tức <code>ERR</code> đã lên. Đúng datasheet.</li>
+  <li>Sau RESTART: TX <code>0x14</code>, RX <code>0x0</code>. TX <code>head</code> đứng ở descriptor lỗi, <code>tail</code> = head + 3.</li>
+</ul>
+
+<h3>3.2 Tất cả các lần thử</h3>
+<p>Mỗi lượt thử <code>tx_err</code> một lần, tất cả trên bitstream <code>20261127-1bd16d0</code>. Cột "thời gian" là thời gian kernel từ ring error tới lần đọc <code>DMA_STAT</code> cuối cùng.</p>
+<table>
+  <tr><th>lượt</th><th>thời gian</th><th>TX <code>DMA_STAT</code> cuối</th><th>RX <code>rx_err</code> / <code>rx_limit</code></th></tr>
+  <tr><td>20261202-181329</td><td class="num">–</td><td class="bad">0x14</td><td>–</td></tr>
+  <tr><td>20261203-151759</td><td class="num">27 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr><td>20261204131539</td><td class="num">27 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr><td>20261204224154</td><td class="num">27 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr><td>20261205033330</td><td class="num">27 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr><td>20261205130255</td><td class="num">27 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr><td>20261205213507</td><td class="num">79 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr><td>20261205215505</td><td class="num">85 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr><td>20261205221656</td><td class="num">91 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr><td>20261205225025</td><td class="num">85 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr><td>20261206132556</td><td class="num">93 ms</td><td class="bad">0x14</td><td>PASS / PASS</td></tr>
+  <tr class="total"><td>tổng</td><td></td><td class="bad">11/11 lỗi</td><td></td></tr>
+</table>
+<p>Log đầy đủ:</p>
+<ul>
+  <li>lượt 03/12: <code>/project/sovra/10_design/linux/driver/04_ethmac/logs/20261203-151759-FB1-eth/</code>;</li>
+  <li>các lượt khác: <code>console.log</code> của review-hub, gửi kèm nếu cần.</li>
+</ul>
+<p><b>Giới hạn của số liệu:</b> lâu nhất SW mới quan sát <code>DMA_STAT</code> trong khoảng 93 ms thời gian kernel, chưa đọc lại sau nhiều giây.
+Tuy vậy sau đó interface không bao giờ gửi được nữa cho tới khi reboot.</p>
+
+</main>
+</body>
+</html>

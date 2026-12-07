@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETH Driver Test – Yêu cầu setup: 4 test bắt buộc + ETH7a/ETH7b</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#5d6678; --line:#e3e6ec;
+    --block:#cf222e; --block-bg:#ffebe9; --pass:#1a7f37; --pass-bg:#dafbe1;
+    --accent:#0969da; --code-bg:#eff1f4; --accent-bg:#ddf4ff;
+    --warn:#9a6700; --warn-bg:#fff4d4;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1218; --card:#171b23; --text:#e4e7ee; --muted:#9aa3b5; --line:#2a303c;
+      --block:#ff7b72; --block-bg:#3a1517; --pass:#4ac26b; --pass-bg:#12301c;
+      --accent:#58a6ff; --code-bg:#232935; --accent-bg:#13263d;
+      --warn:#d6a32a; --warn-bg:#33280c;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:15px/1.6 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 20px 64px}
+  h1{font-size:26px;margin:0 0 4px}
+  h2{font-size:20px;margin:36px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+  h3{font-size:15px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  a{color:var(--accent)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;
+       background:var(--code-bg);padding:1px 6px;border-radius:4px}
+  pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;
+      overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:8px 0}
+  pre code{background:none;padding:0;font-size:inherit}
+  .badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .MUST{color:#fff;background:var(--block)}
+  .EXTRA{color:#fff;background:#8250df}
+  .OPT{color:#8250df;background:transparent;outline:1px dashed #8250df}
+  .COND{color:var(--warn);background:var(--warn-bg)}
+  .ADMIN{color:var(--block);background:var(--block-bg)}
+  .USER{color:var(--pass);background:var(--pass-bg)}
+  .BOARD{color:var(--accent);background:var(--accent-bg)}
+  .callout{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+           border-radius:8px;padding:14px 18px;margin:20px 0}
+  .callout.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+  .callout > b:first-child{display:block;margin-bottom:4px}
+  .callout ul{margin:6px 0 0;padding-left:20px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);
+        border-radius:10px;overflow:hidden;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--code-bg);font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+  tr:last-child td{border-bottom:none}
+  .topo{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+  .steps{counter-reset:st;list-style:none;padding:0;margin:0}
+  .steps>li{counter-increment:st;position:relative;padding:12px 16px 12px 52px;background:var(--card);
+            border:1px solid var(--line);border-radius:10px;margin:10px 0}
+  .steps>li::before{content:counter(st);position:absolute;left:14px;top:12px;width:26px;height:26px;
+            border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px;
+            display:flex;align-items:center;justify-content:center}
+  .steps.alpha>li::before{content:counter(st, upper-alpha);background:var(--warn)}
+  .steps ul{margin:4px 0 0;padding-left:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:14px 0;overflow:hidden}
+  .card-h{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+          padding:12px 18px;border-bottom:1px solid var(--line)}
+  .card-h .id{font-family:ui-monospace,Menlo,monospace;color:var(--muted);font-size:13px;margin-right:6px}
+  .grid{display:grid;grid-template-columns:1fr 1fr}
+  .sec{padding:12px 18px;border-bottom:1px solid var(--line)}
+  .sec:nth-child(odd){border-right:1px solid var(--line)}
+  .sec.full{grid-column:1/-1;border-right:none}
+  .sec h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+  .sec ul{margin:0;padding-left:18px}
+  .sec li{margin:3px 0}
+  .sec.admin{background:var(--block-bg)} .sec.admin h4{color:var(--block)}
+  .sec.user h4{color:var(--pass)}
+  .sec.board h4{color:var(--accent)}
+  .sec.note{background:var(--bg)}
+  .grid .sec:last-child{border-bottom:none}
+  .why{color:var(--muted);font-size:13px}
+  .check{list-style:none;padding-left:0}
+  .check li{margin:4px 0}
+  .legend{font-size:13px;color:var(--muted);margin-top:8px}
+  footer{margin-top:40px;color:var(--muted);font-size:13px}
+  @media (max-width:760px){.grid{grid-template-columns:1fr}.sec:nth-child(odd){border-right:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Yêu cầu setup: 4 test bắt buộc + ETH7a (DHCP/DNS) + ETH7b (WAN, tùy chọn)</h1>
+<p class="sub">ETH driver test · Board FB1 · PHY VSC8541 · Host NIC <code>eno3</code> · Phạm vi: <b>ETH3, ETH4, ETH6, ETH-CAP</b> (bắt buộc), <b>ETH7a</b> (bổ sung), <b>ETH7b</b> (tùy chọn).<br>
+File này chỉ mô tả môi trường cần chuẩn bị. Các bước kiểm tra và tiêu chí PASS/FAIL nằm ở <a href="eth_test_checks.html">eth_test_checks.html</a>.</p>
+
+<div class="callout">
+  <b>Tóm tắt yêu cầu</b>
+  <ul>
+    <li><b>Admin host, đợt này (một lần, persistent):</b>
+      <ul>
+        <li>Profile <code>nmcli</code> cho <code>eno3</code>: <code>192.168.77.1/24</code>, <code>fd00:77::1/64</code>, MTU 9000, never-default; tắt autoconnect các profile cũ trên <code>eno3</code>.</li>
+        <li>Firewall <code>egress-guard</code> (và ufw/firewalld nếu có) accept mọi traffic in/out trên <code>eno3</code>.</li>
+        <li>Service dnsmasq <b>chỉ trên <code>eno3</code></b> cấp DHCP + DNS cho ETH7a. Không NAT, không forward, không bật <code>ip_forward</code>.</li>
+      </ul></li>
+    <li><b>Có điều kiện:</b> cài <code>iperf3</code> trên host, chỉ khi <code>eth_traffic</code> không flood UDP được theo chiều host → board (ETH6).</li>
+    <li><b>Tùy chọn, làm sau:</b> NAT + forward ICMP cho ETH7b, cần IT duyệt.</li>
+    <li><b>Không cần:</b> root/sudo cho test engineer, raw socket, <code>ip neigh</code>, pktgen, router, cổng switch lab.</li>
+    <li><b>Board (project tự làm):</b> <code>tcpdump</code>, <code>ethtool</code> trong image; có <code>udhcpc</code>; IP tĩnh + MTU 9000.</li>
+  </ul>
+</div>
+
+<!-- ================= SCOPE ================= -->
+<h2>Các test và setup tương ứng</h2>
+<table>
+  <thead><tr><th>Test</th><th>Mục tiêu</th><th>Admin host</th><th>Host (user thường)</th><th>Board</th></tr></thead>
+  <tbody>
+    <tr><td><b>ETH3</b> <span class="badge MUST">BẮT BUỘC</span></td><td>Ping 2 chiều IPv4/IPv6, jumbo, fragment, flood</td>
+        <td>Bước 1, 2</td><td>—</td><td>Cấu hình mạng chuẩn</td></tr>
+    <tr><td><b>ETH4</b> <span class="badge MUST">BẮT BUỘC</span></td><td>TCP/UDP, integrity 1 GiB</td>
+        <td>Bước 1, 2</td><td><code>eth_traffic server</code></td><td><code>eth_traffic</code> client</td></tr>
+    <tr><td><b>ETH6</b> <span class="badge MUST">BẮT BUỘC</span></td><td>RX overflow → hồi phục; XOFF khi bật pause</td>
+        <td>Bước 1, 2 (+ A nếu cần)</td><td>Flood UDP → board</td><td><code>ethtool</code></td></tr>
+    <tr><td><b>ETH-CAP</b> <span class="badge MUST">BẮT BUỘC</span></td><td>MAC filter (FR-010), rx-fcs (FR-021)</td>
+        <td>Bước 1, 2</td><td><code>ping</code> board</td><td><code>tcpdump</code>, <code>ethtool</code></td></tr>
+    <tr><td><b>ETH7a</b> <span class="badge EXTRA">BỔ SUNG</span></td><td>DHCP, DNS, default route</td>
+        <td>Bước 1, 2, 3</td><td>—</td><td><code>udhcpc</code></td></tr>
+    <tr><td><b>ETH7b</b> <span class="badge OPT">TÙY CHỌN</span></td><td>Ping ra WAN thật</td>
+        <td>Bước 1, 2, 3, B + IT duyệt</td><td>—</td><td>như ETH7a</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= TOPOLOGY ================= -->
+<h2>Topology</h2>
+<div class="topo">
+<pre><code>  Board FB1 (VSC8541)                     Host
+  eth0 192.168.77.2/24  &lt;--- cáp ---&gt;  eno3 192.168.77.1/24, MTU 9000
+       fd00:77::2/64                         fd00:77::1/64
+  (ETH7: DHCP .100–.150)                     |  dnsmasq: DHCP + DNS, chỉ trên eno3
+                                             |
+                                             +-- uplink của host (IP uplink: đích ping của ETH7a)
+                                                    |  chỉ ETH7b: NAT + forward ICMP
+                                                    +--&gt; mạng lab / WAN</code></pre>
+  <ul style="margin:6px 0 0;padding-left:20px;font-size:14px">
+    <li>Dùng dây FB1 ↔ <code>eno3</code> <b>đã có sẵn</b> cho tất cả test. Không cần router hay cổng switch lab.</li>
+    <li><code>eno3</code> nối thẳng vào board, không thông ra mạng nào khác → mở firewall cho toàn bộ interface vẫn an toàn và đơn giản hơn liệt kê từng port.</li>
+    <li><b>ETH7a</b>: board ping IP uplink của chính host. Gói đi theo default route của board, nhưng host nhận như gói gửi cho chính nó → không cần forward, NAT hay IT.</li>
+  </ul>
+</div>
+
+<!-- ================= ADMIN ================= -->
+<h2 id="admin-steps">Phần admin host — đợt này <span class="badge ADMIN">ADMIN · MỘT LẦN</span></h2>
+<ol class="steps">
+  <li id="step1"><h3>Cấu hình persistent cho <code>eno3</code> (NetworkManager)</h3>
+<pre><code># 1. Disable any existing profile bound to eno3 (e.g. "Wired connection 1" using DHCP),
+#    otherwise it competes with the static profile
+nmcli -f NAME,DEVICE,AUTOCONNECT con show
+sudo nmcli con modify "Wired connection 1" connection.autoconnect no   # or: sudo nmcli con delete ...
+
+# 2. Static IPv4 + IPv6 ULA, MTU 9000, never used as default route
+sudo nmcli con add type ethernet ifname eno3 con-name eth-test \
+     ipv4.method manual ipv4.addresses 192.168.77.1/24 ipv4.never-default yes \
+     ipv6.method manual ipv6.addresses fd00:77::1/64  ipv6.never-default yes \
+     802-3-ethernet.mtu 9000 connection.autoconnect yes
+sudo nmcli con up eth-test</code></pre>
+    Nếu host không dùng NetworkManager: cấu hình tương đương bằng netplan / ifupdown. Yêu cầu: IPv4 + IPv6 + MTU 9000 trên <code>eno3</code>, tồn tại qua reboot, và không có cấu hình nào khác tranh <code>eno3</code>.</li>
+
+  <li id="step2"><h3>Mở firewall cho <code>eno3</code></h3>
+<pre><code># egress-guard (example if it is an nftables table "inet egress-guard")
+sudo nft insert rule inet egress-guard input  iifname "eno3" accept comment "eth-test"
+sudo nft insert rule inet egress-guard output oifname "eno3" accept comment "eth-test"
+# Then persist these rules in the egress-guard ruleset file
+
+# If the host also runs ufw or firewalld, open eno3 there too
+sudo ufw allow in on eno3 &amp;&amp; sudo ufw allow out on eno3
+sudo firewall-cmd --permanent --zone=trusted --add-interface=eno3 &amp;&amp; sudo firewall-cmd --reload</code></pre>
+    Yêu cầu: <b>accept mọi traffic in/out trên <code>eno3</code></b> ở mọi lớp firewall đang chạy trên host (ICMP/ICMPv6 + NDP, TCP/UDP, DHCP UDP 67/68, DNS 53).</li>
+
+  <li id="step3"><h3>(ETH7a) DHCP + DNS chỉ trên <code>eno3</code> — dnsmasq riêng</h3>
+<pre><code># dnsmasq-base is usually already installed together with network-manager
+dpkg -s dnsmasq-base &gt;/dev/null 2&gt;&amp;1 || sudo apt install -y dnsmasq-base
+
+# /etc/systemd/system/eth-test-dnsmasq.service
+[Unit]
+Description=DHCP/DNS for the ETH test board, eno3 only
+After=NetworkManager.service
+
+[Service]
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/dev/null --no-hosts \
+    --interface=eno3 --except-interface=lo --bind-dynamic \
+    --dhcp-range=192.168.77.100,192.168.77.150,1h \
+    --dhcp-option=option:router,192.168.77.1 \
+    --dhcp-option=option:dns-server,192.168.77.1 \
+    --log-dhcp
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+# Enable
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now eth-test-dnsmasq</code></pre>
+    <ul>
+      <li><b>Không dùng NetworkManager mode <code>shared</code></b>: mode đó tự masquerade toàn subnet, tự thêm rule forward accept và bật <code>ip_forward=1</code> cho toàn host.</li>
+      <li>dnsmasq chỉ nghe trên <code>eno3</code> (<code>--bind-dynamic</code> vẫn chạy được khi <code>eno3</code> chưa có link lúc boot), không ảnh hưởng mạng lab.</li>
+      <li><code>--no-hosts</code>: không trả lời từ <code>/etc/hosts</code> của host (trên Ubuntu hostname của host trỏ về <code>127.0.1.1</code>, board sẽ ping nhầm loopback của chính nó). DNS được forward lên DNS server của host.</li>
+      <li>DHCP pool <code>.100–.150</code>, không trùng IP tĩnh <code>.2</code> của board. Khi board dùng IP tĩnh, DHCP server không ảnh hưởng gì.</li>
+    </ul></li>
+
+  <li id="step4"><h3>Xác nhận cùng test engineer</h3>
+<pre><code>ip addr show eno3                       # 192.168.77.1/24, fd00:77::1/64, mtu 9000
+ping -c3 192.168.77.2                   # board must answer
+ping -c3 -M do -s 8972 192.168.77.2     # IPv4 jumbo: 9000 - 20 (IP) - 8 (ICMP)
+ping -6 -c3 fd00:77::2                  # IPv6 + NDP
+ping -6 -c3 -M do -s 8952 fd00:77::2    # IPv6 jumbo: 9000 - 40 (IPv6) - 8 (ICMPv6)
+systemctl status eth-test-dnsmasq       # active (running)</code></pre>
+    Các lệnh trên thành công → setup host hoàn tất cho 4 test bắt buộc và ETH7a.</li>
+</ol>
+
+<h2 id="cond-steps">Phần admin host — có điều kiện / tùy chọn <span class="badge COND">KHÔNG LÀM NGAY</span></h2>
+<ol class="steps alpha">
+  <li id="stepA"><h3>(Có điều kiện, ETH6) Cài <code>iperf3</code> trên host</h3>
+    Chỉ làm khi project báo <code>eth_traffic</code> không flood UDP được theo chiều host → board.
+<pre><code>sudo apt install -y iperf3     # RHEL: sudo dnf install -y iperf3</code></pre>
+    Khi đó board cũng cần <code>iperf3</code> (T-272). Firewall ở bước 2 đã cho qua port 5201.</li>
+
+  <li id="stepB"><h3>(Tùy chọn, ETH7b) NAT + forward ICMP ra uplink</h3>
+    <b>Điều kiện tiên quyết, admin xác nhận trước:</b>
+    <ul>
+      <li>Chain forward của <code>egress-guard</code> có <b>policy drop</b> (<code>sudo nft list chain inet egress-guard forward</code>). Nếu không, NAT sẽ cho board đi được TCP/UDP ra mạng công ty.</li>
+      <li>Chấp nhận <code>net.ipv4.ip_forward=1</code> cho <b>toàn host</b> (host chạy Docker thường đã bật sẵn).</li>
+      <li>IT duyệt và cho một hostname đích được phép ping (<code>&lt;WAN_HOSTNAME&gt;</code>).</li>
+    </ul>
+<pre><code># UPLINK = host interface with the default route
+echo 'net.ipv4.ip_forward=1' | sudo tee /etc/sysctl.d/90-eth-test.conf &amp;&amp; sudo sysctl --system
+
+# Masquerade only the board subnet, in a dedicated table
+sudo nft add table ip eth_test_nat
+sudo nft add chain ip eth_test_nat post '{ type nat hook postrouting priority 100 ; }'
+sudo nft add rule  ip eth_test_nat post ip saddr 192.168.77.0/24 oifname "UPLINK" masquerade
+
+# Forward through egress-guard (policy drop): ICMP out, replies back
+sudo nft insert rule inet egress-guard forward iifname "eno3" oifname "UPLINK" ip saddr 192.168.77.0/24 ip protocol icmp accept comment "eth-test"
+sudo nft insert rule inet egress-guard forward iifname "UPLINK" oifname "eno3" ct state established,related accept comment "eth-test"
+# Then persist these rules</code></pre></li>
+</ol>
+
+<!-- ================= BOARD ================= -->
+<h2 id="board">Phần board <span class="badge BOARD">PROJECT TỰ LÀM</span></h2>
+<pre><code># meta-sovra/recipes-core/images/sovra-image.bb
+IMAGE_INSTALL:append = " tcpdump ethtool"
+# tcpdump -&gt; meta-openembedded/meta-networking (add to bblayers.conf if missing)
+
+# Check busybox has the DHCP client and its default script (ETH7a)
+busybox --list | grep -x udhcpc
+ls -l /usr/share/udhcpc/default.script
+
+# Standard network config before running ETH3/4/6/CAP
+ip link set eth0 mtu 9000
+ip addr add 192.168.77.2/24 dev eth0
+ip -6 addr add fd00:77::2/64 dev eth0 nodad   # nodad: usable immediately, not tentative
+ip link set eth0 up</code></pre>
+<p class="legend">Không cần <code>iperf3</code> trên board cho các test trong file này, trừ khi phải dùng bước A (khi đó cần T-272).</p>
+
+<!-- ================= PER TEST ================= -->
+<h2>Setup từng test</h2>
+<p class="sub" style="margin-bottom:10px">Mỗi card chỉ liệt kê phần cần chuẩn bị. Bước kiểm tra và tiêu chí PASS/FAIL: xem link ở cuối mỗi card.</p>
+
+<div class="card" id="eth3">
+  <div class="card-h"><h3><span class="id">ETH3</span>Ping 2 chiều</h3><span class="badge MUST">BẮT BUỘC</span></div>
+  <div class="grid">
+    <div class="sec full"><h4>Mục tiêu</h4>Stack IP end-to-end qua driver: IPv4 + IPv6 (NDP), jumbo MTU 9000, phân mảnh/ghép mảnh, ổn định dưới ping flood.</div>
+    <div class="sec full admin"><h4>Admin host</h4>Bước <a href="#step1">1</a>, <a href="#step2">2</a>.</div>
+    <div class="sec user"><h4>Test engineer (không cần root)</h4><ul>
+      <li>Không cần chạy gì thêm trên host.</li>
+    </ul></div>
+    <div class="sec board"><h4>Board</h4><ul>
+      <li>Cấu hình mạng chuẩn (<a href="#board">phần board</a>).</li>
+    </ul></div>
+    <div class="sec full note"><h4>Lưu ý</h4><ul>
+      <li>Ping flood chạy từ board: user thường trên host không dùng được <code>ping -f</code> (interval tối thiểu 2 ms).</li>
+      <li>Hiện tại ETH3 bị SKIP với lý do "host không trả lời" vì chưa có bước 1 và 2.</li>
+      <li>Kiểm tra: <a href="eth_test_checks.html#eth3">eth_test_checks.html#eth3</a></li>
+    </ul></div>
+  </div>
+</div>
+
+<div class="card" id="eth4">
+  <div class="card-h"><h3><span class="id">ETH4</span>TCP/UDP — integrity</h3><span class="badge MUST">BẮT BUỘC</span></div>
+  <div class="grid">
+    <div class="sec full"><h4>Mục tiêu</h4>Data path L4: đa luồng, zero-copy, toàn vẹn dữ liệu 1 GiB mỗi chiều, pps gói nhỏ, latency.</div>
+    <div class="sec full admin"><h4>Admin host</h4>Bước <a href="#step1">1</a>, <a href="#step2">2</a>.</div>
+    <div class="sec user"><h4>Test engineer (không cần root)</h4><ul>
+      <li>Chạy <code>eth_traffic server</code> trên host, port &gt; 1024.</li>
+    </ul></div>
+    <div class="sec board"><h4>Board</h4><ul>
+      <li>Cấu hình mạng chuẩn; chạy <code>eth_traffic</code> client.</li>
+    </ul></div>
+    <div class="sec full note"><h4>Lưu ý</h4><ul>
+      <li>Kiểm tra: <a href="eth_test_checks.html#eth4">eth_test_checks.html#eth4</a></li>
+    </ul></div>
+  </div>
+</div>
+
+<div class="card" id="eth6">
+  <div class="card-h"><h3><span class="id">ETH6</span>RX overflow → hồi phục, XOFF</h3><span class="badge MUST">BẮT BUỘC</span></div>
+  <div class="grid">
+    <div class="sec full"><h4>Mục tiêu</h4>Flood RX: không có flow control thì board overflow rồi chạy tiếp, không treo / không leak; có flow control thì board gửi XOFF.</div>
+    <div class="sec full admin"><h4>Admin host</h4>Bước <a href="#step1">1</a>, <a href="#step2">2</a>. Bước <a href="#stepA">A</a> (iperf3) chỉ khi <code>eth_traffic</code> không đáp ứng được.</div>
+    <div class="sec user"><h4>Test engineer (không cần root)</h4><ul>
+      <li><code>eth_traffic</code> flood UDP từ host sang board, tới port bất kỳ (không cần server nghe trên board).</li>
+      <li>Đọc counter pause của host bằng <code>ethtool -S eno3</code> (user thường đọc được).</li>
+    </ul></div>
+    <div class="sec board"><h4>Board</h4><ul>
+      <li>Cấu hình mạng chuẩn; <code>ethtool</code> trong image (dùng để tắt/bật pause).</li>
+    </ul></div>
+    <div class="sec full note"><h4>Lưu ý</h4><ul>
+      <li><b>Cần project xác nhận trước khi gửi yêu cầu admin:</b> <code>eth_traffic</code> có gửi UDP không giới hạn tốc độ theo chiều host → board không (ở ETH4 host chạy vai server). Nếu không → bước A + T-272.</li>
+      <li>Kiểm tra: <a href="eth_test_checks.html#eth6">eth_test_checks.html#eth6</a></li>
+    </ul></div>
+  </div>
+</div>
+
+<div class="card" id="cap">
+  <div class="card-h"><h3><span class="id">ETH-CAP</span>MAC filter &amp; rx-fcs (FR-010, FR-021)</h3><span class="badge MUST">BẮT BUỘC</span></div>
+  <div class="grid">
+    <div class="sec full"><h4>Mục tiêu</h4>Xác nhận bằng capture: MAC filter đúng FR-010.1 và FR-010.3; rx-fcs và giới hạn MTU đúng FR-021. FR-010.2 do KUnit UT-ETH-11 cover.</div>
+    <div class="sec full admin"><h4>Admin host</h4>Bước <a href="#step1">1</a>, <a href="#step2">2</a>. Không cần raw socket hay <code>ip neigh</code> trên host.</div>
+    <div class="sec user"><h4>Test engineer (không cần root)</h4><ul>
+      <li><code>ping 192.168.77.2</code> liên tục từ host trong lúc capture.</li>
+    </ul></div>
+    <div class="sec board"><h4>Board</h4><ul>
+      <li>Cấu hình mạng chuẩn; <code>tcpdump</code>, <code>ethtool</code> trong image.</li>
+      <li><code>arping</code> (busybox) nếu có: không bắt buộc, giúp rút ngắn thời gian test.</li>
+    </ul></div>
+    <div class="sec full note"><h4>Lưu ý</h4><ul>
+      <li>Kiểm tra: <a href="eth_test_checks.html#cap">eth_test_checks.html#cap</a></li>
+    </ul></div>
+  </div>
+</div>
+
+<div class="card" id="eth7a">
+  <div class="card-h"><h3><span class="id">ETH7a</span>DHCP, DNS, default route (mức hệ thống, ngoài SRS)</h3><span class="badge EXTRA">BỔ SUNG</span></div>
+  <div class="grid">
+    <div class="sec full"><h4>Mục tiêu</h4>Smoke test mức hệ thống không cần IT: board nhận IP qua DHCP, phân giải DNS, đi qua default route tới một địa chỉ ngoài subnet (IP uplink của host).</div>
+    <div class="sec full admin"><h4>Admin host</h4>Bước <a href="#step1">1</a>, <a href="#step2">2</a>, <a href="#step3">3</a>. Không cần NAT, rule forward, <code>ip_forward</code> hay IT.</div>
+    <div class="sec user"><h4>Test engineer (không cần root)</h4><ul>
+      <li>Chuẩn bị IP uplink của host (<code>ip -4 addr show &lt;uplink&gt;</code>) và một hostname nội bộ để test DNS.</li>
+    </ul></div>
+    <div class="sec board"><h4>Board</h4><ul>
+      <li><code>udhcpc</code> và <code>/usr/share/udhcpc/default.script</code> trong image.</li>
+    </ul></div>
+    <div class="sec full note"><h4>Lưu ý</h4><ul>
+      <li>Chạy sau cùng, rồi đặt lại IP tĩnh cho board.</li>
+      <li>Kiểm tra: <a href="eth_test_checks.html#eth7a">eth_test_checks.html#eth7a</a></li>
+    </ul></div>
+  </div>
+</div>
+
+<div class="card" id="eth7b">
+  <div class="card-h"><h3><span class="id">ETH7b</span>Ping ra WAN thật</h3><span class="badge OPT">TÙY CHỌN</span></div>
+  <div class="grid">
+    <div class="sec full"><h4>Mục tiêu</h4>Như ETH7a, cộng thêm ping tới một địa chỉ thật ngoài mạng lab qua NAT của host.</div>
+    <div class="sec full admin"><h4>Admin host</h4>Bước <a href="#step1">1</a>, <a href="#step2">2</a>, <a href="#step3">3</a>, <a href="#stepB">B</a>, kèm điều kiện tiên quyết ở bước B.</div>
+    <div class="sec user"><h4>Test engineer (không cần root)</h4><ul>
+      <li>Nhận <code>&lt;WAN_HOSTNAME&gt;</code> được IT cho phép ping.</li>
+    </ul></div>
+    <div class="sec board"><h4>Board</h4><ul>
+      <li>Như ETH7a.</li>
+    </ul></div>
+    <div class="sec full note"><h4>Lưu ý</h4><ul>
+      <li>Không nằm trong yêu cầu admin đợt này; ETH7a đã đủ cho smoke test mức hệ thống.</li>
+      <li>Kiểm tra: <a href="eth_test_checks.html#eth7b">eth_test_checks.html#eth7b</a></li>
+    </ul></div>
+  </div>
+</div>
+
+<!-- ================= CHECKLIST ================= -->
+<h2>Checklist</h2>
+<div class="callout">
+  <b>Admin host — đợt này</b>
+  <ul class="check">
+    <li>☐ Bước 1: tắt profile cũ trên <code>eno3</code>; tạo profile <code>eth-test</code> (<code>192.168.77.1/24</code> + <code>fd00:77::1/64</code>, MTU 9000, never-default)</li>
+    <li>☐ Bước 2: firewall <code>egress-guard</code> (+ ufw/firewalld nếu có) accept toàn bộ in/out trên <code>eno3</code>, persistent</li>
+    <li>☐ Bước 3: service <code>eth-test-dnsmasq</code> (DHCP + DNS chỉ trên <code>eno3</code>)</li>
+    <li>☐ Bước 4: các lệnh xác nhận thành công</li>
+  </ul>
+  <b style="margin-top:10px">Admin host — có điều kiện / tùy chọn</b>
+  <ul class="check">
+    <li>☐ Bước A: cài <code>iperf3</code>, chỉ khi project báo <code>eth_traffic</code> không đáp ứng ETH6</li>
+    <li>☐ Bước B (ETH7b): xác nhận forward policy drop; <code>ip_forward=1</code>, NAT, forward chỉ ICMP; IT duyệt <code>&lt;WAN_HOSTNAME&gt;</code></li>
+  </ul>
+  <b style="margin-top:10px">Board / project</b>
+  <ul class="check">
+    <li>☐ Xác nhận <code>eth_traffic</code> flood UDP được theo chiều host → board (quyết định có cần bước A không)</li>
+    <li>☐ Thêm <code>tcpdump</code>, <code>ethtool</code> vào <code>sovra-image.bb</code>; kiểm tra có <code>udhcpc</code> + <code>default.script</code></li>
+    <li>☐ Cấu hình mạng chuẩn: <code>192.168.77.2/24</code>, <code>fd00:77::2/64 nodad</code>, MTU 9000</li>
+  </ul>
+</div>
+<p class="legend"><span class="badge ADMIN">ADMIN</span> cần quyền admin trên host · <span class="badge USER">USER</span> test engineer tự chạy, không cần root · <span class="badge BOARD">BOARD</span> làm trên board / image Yocto</p>
+
+<footer>Tách từ ETH Driver Test Plan — Status &amp; Blockers. Quy trình kiểm tra: <a href="eth_test_checks.html">eth_test_checks.html</a>. Ticket tham chiếu: T-272 (chỉ cần khi dùng bước A), UT-ETH-11.</footer>
+</div>
+</body>
+</html>
